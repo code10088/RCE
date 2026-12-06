@@ -6,10 +6,10 @@ import os
 import re
 from pathlib import Path
 import subprocess
-import urllib.request
-import zipfile
+import shutil
+import tempfile
+from trusted import ROOT, install_zip
 
-ROOT = Path(__file__).resolve().parents[1]
 VERSION = '6.7.46'
 ASSET = f'Il2CppDumper-net6-v{VERSION}.zip'
 URL = f'https://github.com/Perfare/Il2CppDumper/releases/download/v{VERSION}/{ASSET}'
@@ -25,19 +25,10 @@ def run_il2cppinspector(args, parser, binary, metadata):
     """
     cli = args.inspector_cli
     if cli is None and args.inspector_url:
-        import urllib.request
-        import zipfile
+        if not args.inspector_sha256:
+            parser.error('--inspector-url requires --inspector-sha256')
         dest = ROOT / 'tools' / 'il2cppinspector'
-        dest.mkdir(parents=True, exist_ok=True)
-        archive = dest / 'download.zip'
-        if not archive.is_file():
-            print('Downloading Il2CppInspector:', args.inspector_url, flush=True)
-            urllib.request.urlretrieve(args.inspector_url, archive)
-            with zipfile.ZipFile(archive) as z:
-                for entry in z.infolist():
-                    if not (dest / entry.filename).resolve().is_relative_to(dest.resolve()):
-                        raise ValueError('Unsafe archive member')
-                z.extractall(dest)
+        install_zip(args.inspector_url, dest, args.inspector_sha256)
         found = list(dest.rglob('Il2CppInspector.exe')) or list(dest.rglob('Il2CppInspector.dll'))
         if not found:
             parser.error('Il2CppInspector executable not found in the downloaded archive')
@@ -45,7 +36,7 @@ def run_il2cppinspector(args, parser, binary, metadata):
     if cli is None:
         parser.error('--engine il2cppinspector needs --inspector-cli PATH or --inspector-url URL')
     args.output.mkdir(parents=True, exist_ok=True)
-    if (args.output / 'dump.cs').exists():
+    if any(args.output.iterdir()):
         parser.error('Output already contains dump.cs; choose a new --output directory.')
     launch = ['dotnet', str(cli)] if str(cli).lower().endswith('.dll') else [str(cli)]
     command = launch + ['-i', str(binary.resolve()), '-m', str(metadata.resolve()),
@@ -83,6 +74,7 @@ def main():
     parser.add_argument('--engine', default='il2cppdumper', choices=['il2cppdumper', 'il2cppinspector'],
                         help='Primary engine (default) or the Il2CppInspector cross-check engine')
     parser.add_argument('--inspector-cli', type=Path, help='Path to Il2CppInspector.exe or .dll')
+    parser.add_argument('--inspector-sha256')
     parser.add_argument('--inspector-url', help='Release zip URL to download Il2CppInspector from')
     parser.add_argument('--inspector-args', nargs=argparse.REMAINDER,
                         help='Extra args passed verbatim to Il2CppInspector (must come last)')
@@ -95,24 +87,22 @@ def main():
     if args.engine == 'il2cppinspector':
         return run_il2cppinspector(args, parser, binary, metadata)
     tool = ROOT / 'tools' / f'Il2CppDumper-{VERSION}'
-    tool.mkdir(parents=True, exist_ok=True)
-    archive = tool / ASSET
+    install_zip(URL, tool, 'db9bbbc538e33abfb057c7757ae5d6c1f16a05fdc0d13af8a5a67ea31faaba0c')
+    # The dumper modifies its adjacent config. Keep the verified cache immutable.
+    with tempfile.TemporaryDirectory() as tmp:
+        run_dir = Path(tmp) / 'dumper'
+        shutil.copytree(tool, run_dir)
+        return run_dumper(args, parser, binary, metadata, run_dir)
+
+
+def run_dumper(args, parser, binary, metadata, tool):
     executable = tool / 'Il2CppDumper.dll'
-    if not executable.exists():
-        print(f'Downloading official release: {URL}', flush=True)
-        urllib.request.urlretrieve(URL, archive)
-        with zipfile.ZipFile(archive) as z:
-            for entry in z.infolist():
-                target = (tool / entry.filename).resolve()
-                if not target.is_relative_to(tool.resolve()):
-                    raise ValueError('Unsafe archive member')
-            z.extractall(tool)
     config_path = tool / 'config.json'
     config = json.loads(config_path.read_text(encoding='utf-8-sig'))
     config['RequireAnyKey'] = False
     config_path.write_text(json.dumps(config, indent=2), encoding='utf-8')
     args.output.mkdir(parents=True, exist_ok=True)
-    if (args.output / 'dump.cs').exists():
+    if any(args.output.iterdir()):
         parser.error('Output already contains dump.cs; choose a new --output directory to avoid mixing results.')
     environment = os.environ.copy()
     environment['DOTNET_ROLL_FORWARD'] = 'Major'
@@ -136,6 +126,9 @@ def main():
                   binary_sha256=hashlib.sha256(binary.read_bytes()).hexdigest(),
                   metadata_sha256=hashlib.sha256(metadata.read_bytes()).hexdigest(),
                   artifacts=[str(p.relative_to(args.output)) for p in files])
+    if success and (args.output / 'script.json').is_file():
+        status['dump_sha256'] = hashlib.sha256(dump.read_bytes()).hexdigest()
+        status['symbols_sha256'] = hashlib.sha256((args.output / 'script.json').read_bytes()).hexdigest()
     if success:
         declarations = dump.read_text(encoding='utf-8-sig', errors='replace')
         status['counts'] = {

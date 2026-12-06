@@ -19,7 +19,7 @@ def run(command):
 
 def doctor():
     print('Python:', sys.version.split()[0], sys.executable)
-    for name, note in [('frida', 'dynamic mode'), ('frida-tools', 'dynamic mode'),
+    for name, note in [('pycryptodome', 'DLL script IDs'), ('frida', 'dynamic mode'), ('frida-tools', 'dynamic mode'),
                        ('unicorn', 'emulate'), ('capstone', 'emulate --trace')]:
         try:
             print(name + ':', importlib.metadata.version(name))
@@ -30,7 +30,9 @@ def doctor():
     # Optional external engines / repackaging tools, discovered on PATH.
     for name in ('idat64', 'idat', 'apktool', 'zipalign', 'apksigner', 'keytool'):
         print(name + ':', shutil.which(name) or 'not on PATH (optional)')
-    for name, pattern in [('Ghidra', 'ghidra/*/support/analyzeHeadless.bat'),
+    for name, pattern in [('bundletool', 'bundletool/*.jar'), ('dnfile', 'managed-python/dnfile/__init__.py'),
+                          ('AssetRipper', 'AssetRipper-*/AssetRipper.GUI.Free.exe'),
+                          ('Ghidra', 'ghidra/*/support/analyzeHeadless.bat'),
                           ('Portable JDK', 'jdk21/*/bin/javac.exe'),
                           ('Il2CppDumper', 'Il2CppDumper-*/Il2CppDumper.dll'),
                           ('Il2CppInspector', 'il2cppinspector/**/Il2CppInspector.exe'),
@@ -46,12 +48,40 @@ def static_workflow(args):
         raise ValueError('APK not found: ' + str(args.apk))
     if args.package and not args.device:
         raise ValueError('--package requires --device')
+    if args.package and not re.fullmatch(r"[A-Za-z0-9_]+(?:[.][A-Za-z0-9_]+)*", args.package):
+        raise ValueError("Invalid Android package name")
+    if (args.asset_cache or args.hotfix or args.scripts or args.script_map) and not args.unity_project:
+        raise ValueError('Unity integration options need --unity-project')
+    if args.device_spec and (not args.apk or args.apk.suffix.lower() not in ('.aab', '.apks')):
+        raise ValueError('--device-spec requires AAB or APKS')
+    if args.abi is None:
+        args.abi = 'arm64-v8a'
+        if args.device_spec:
+            spec = json.loads(args.device_spec.read_text('utf-8-sig'))
+            supported = ('arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86')
+            args.abi = next((s for s in spec.get('supportedAbis', []) if s in supported), args.abi)
+    if args.unity_project and args.unity_timeout < 1:
+        raise ValueError("--unity-timeout must be positive")
+    if (args.advanced or args.advanced_suite or args.vtable_offset is not None) and not args.reconstruct:
+        raise ValueError('Advanced analysis requires --reconstruct')
+    if args.symbolic and not args.reconstruct:
+        raise ValueError('--symbolic requires --reconstruct')
+    if args.reconstruct:
+        if args.abi != 'arm64-v8a':
+            raise ValueError('--reconstruct currently requires arm64-v8a')
+        args.recover = True
+    if args.logic:
+        if args.abi != 'arm64-v8a':
+            raise ValueError('--logic currently requires arm64-v8a')
+        args.recover = True
     if args.decompile and not args.recover:
         raise ValueError('--decompile requires --recover')
     if args.limit < 1 or args.timeout < 1:
         raise ValueError('--limit and --timeout must be positive')
+    if args.filter is None:
+        args.filter = '.*' if (args.logic or args.reconstruct) else r'^(GameUtility|ConfigProxy|FarmMockConfigAsset)\$\$'
     re.compile(args.filter)
-    needs_dotnet = args.recover and not (args.runtime_fallback and args.package and not args.decompile)
+    needs_dotnet = args.recover and not (args.runtime_fallback and args.package and not args.decompile and not args.logic)
     for dependency in ['powershell'] + (['adb'] if args.package else []) + (['dotnet'] if needs_dotnet else []):
         if not shutil.which(dependency):
             raise ValueError('Required executable not found: ' + dependency)
@@ -73,13 +103,43 @@ def static_workflow(args):
         return result
     try:
         command = ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ROOT / 'static/analyze.ps1', '-Output', output]
-        if args.apk:
-            command += ['-ApkPath', args.apk.resolve()]
+        archive = args.apk.resolve() if args.apk else None
+        project_input = archive
+        if ((args.unity_project or args.reconstruct) and args.package) or (archive and archive.suffix.lower() in ('.aab', '.apks', '.xapk')):
+            package = output / 'package'
+            source = (['--package', args.package, '--device', args.device] if args.package
+                      else ['--input', archive])
+            if args.device_spec:
+                source += ['--device-spec', args.device_spec.resolve()]
+            code = stage('collect', [sys.executable, ROOT / 'static/collect.py', *source, '--output', package])
+            if code:
+                return code
+            archive = package / 'merged-input.apk'
+            project_input = package
+        if archive:
+            command += ['-ApkPath', archive]
         else:
             command += ['-Device', args.device, '-Package', args.package, '-PullFromDevice']
         code = stage('audit', command)
         if code:
             return code
+        if args.unity_project:
+            command = [sys.executable, ROOT / 'static/unity_project.py', '--input', project_input,
+                       '--out', output / 'unity', '--timeout', args.unity_timeout]
+            for flag, paths in [('--asset-cache', args.asset_cache), ('--hotfix', args.hotfix),
+                                ('--scripts', [args.scripts]), ('--script-map', [args.script_map])]:
+                for path in paths:
+                    if path:
+                        command += [flag, path.resolve()]
+            if args.asset_ripper:
+                command += ['--asset-ripper', args.asset_ripper.resolve()]
+            code = stage('unity-project', command)
+            report = output / 'unity/rebuild.json'
+            if report.is_file():
+                result = json.loads(report.read_text(encoding='utf-8'))
+                status['stages'][-1].update(report=str(report), status=result['status'])
+            if code:
+                return code
         if args.recover:
             code = stage('recover', [sys.executable, ROOT / 'static/recover.py', '--input', output / 'extracted',
                                     '--output', output / 'recovered', '--abi', args.abi])
@@ -113,6 +173,42 @@ def static_workflow(args):
             code = stage('decompile', decompile_command)
             if code:
                 return code
+        if args.logic:
+            if runtime_recovered:
+                print('[error] --logic requires a matching static script.json', file=sys.stderr)
+                return 2
+            command = [sys.executable, ROOT / 'static/logic.py', '--binary',
+                       output / 'extracted/lib' / args.abi / 'libil2cpp.so',
+                       '--symbols', output / 'recovered/script.json', '--out', output / 'logic',
+                       '--filter', args.filter, '--limit', args.limit]
+            if args.decompile:
+                command += ['--native', output / 'native-decompiled']
+            code = stage('logic', command)
+            if code:
+                return code
+        if args.reconstruct:
+            if runtime_recovered:
+                raise ValueError('Reconstruction requires paired native symbols')
+            command = [sys.executable, ROOT / 'tool.py', 'reconstruct', 'run', '--case', output,
+                       '--limit', args.limit, '--filter', args.filter]
+            if args.suite:
+                command += ['--suite', args.suite.resolve()]
+            if args.assembly:
+                command += ['--assembly', args.assembly]
+            if args.symbolic:
+                command += ['--symbolic']
+            if args.advanced or args.advanced_suite:
+                command += ['--advanced']
+            if args.advanced_suite:
+                command += ['--advanced-suite',args.advanced_suite.resolve()]
+            if args.vtable_offset is not None:
+                command += ['--vtable-offset',str(args.vtable_offset)]
+            if args.decompile and args.engine == 'ghidra':
+                command += ['--ghidra', output / 'native-decompiled/observations.json']
+            code = stage('reconstruct', command)
+            status['stages'][-1]['report'] = str(output / 'reconstruction/report.json')
+            if code:
+                return code
         status['completed'] = True
         return 0
     finally:
@@ -124,6 +220,15 @@ def static_workflow(args):
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     # Preserve all existing dynamic flags; no Frida imports in static/doctor modes.
+    if argv and argv[0] == 'reconstruct':
+        from reconstruction.cli import main as reconstruct
+        return reconstruct(argv[1:] or ['--help'])
+    if argv and argv[0] == 'logic':
+        from static.logic import main as logic_main
+        return logic_main(argv[1:] or ['--help'])
+    if argv and argv[0] == 'unity-project':
+        from static.unity_project import main as unity_main
+        return unity_main(argv[1:] or ['--help'])
     if argv and argv[0] == 'dynamic':
         options = argv[1:]
         if options and options[0] == '--':
@@ -162,8 +267,8 @@ def main(argv=None):
     if argv and argv[0] == 'selftest':
         return run([sys.executable, '-m', 'unittest', 'discover', '-s', ROOT / 'tests'] + argv[1:])
     if argv and argv[0] == 'collect':
-        options = argv[1:]
-        return run([sys.executable, ROOT / 'static/collect.py'] + (options or ['--help']))
+        from static.collect import main as collect_main
+        return collect_main(argv[1:] or ['--help'])
     if argv and argv[0] == 'calibrate':
         options = argv[1:]
         return run([sys.executable, ROOT / 'static/calibrate.py'] + (options or ['--help']))
@@ -178,6 +283,9 @@ def main(argv=None):
         return run([sys.executable, ROOT / 'workflow.py'] + (options or ['--help']))
     parser = argparse.ArgumentParser(description=__doc__)
     subs = parser.add_subparsers(dest='command', required=True)
+    subs.add_parser('reconstruct', help='Build-bound C# method recovery, differential validation and trial copies')
+    subs.add_parser('logic', help='Reconstruct ARM64 IL2CPP calls, control flow and expressions')
+    subs.add_parser('unity-project', help='Rebuild an Android Unity project from packages or an extracted folder')
     subs.add_parser('doctor', help='Check host tools and ADB devices; does not attach to an app')
     subs.add_parser('dynamic', help='Forward flags to host/run.py; see dynamic --help')
     subs.add_parser('analyze', help='Analyze existing JSON/JSONL output offline; never attaches to an app')
@@ -198,11 +306,27 @@ def main(argv=None):
     subs.add_parser('workflow', help='Create and verify reproducible analysis cases')
     static = subs.add_parser('static', help='Audit APK, optionally recover types and decompile selected native methods')
     source = static.add_mutually_exclusive_group(required=True)
-    source.add_argument('--apk', type=Path, help='Local APK')
+    source.add_argument('--apk', type=Path, help='Local APK, APKS, XAPK or AAB')
     source.add_argument('--package', help='Installed package to pull using ADB')
     static.add_argument('--device', help='ADB serial (required with --package)')
     static.add_argument('--out', type=Path, help='New or empty output directory; otherwise a timestamped run is created')
-    static.add_argument('--abi', default='arm64-v8a', choices=['arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86'])
+    static.add_argument('--abi', choices=['arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86'])
+    static.add_argument('--asset-cache', type=Path, action='append', default=[])
+    static.add_argument('--hotfix', type=Path, action='append', default=[])
+    static.add_argument('--scripts', type=Path)
+    static.add_argument('--script-map', type=Path)
+    static.add_argument('--device-spec', type=Path, help='bundletool device selection for AAB/APKS')
+    static.add_argument('--unity-project', action='store_true', help='Export a Unity project after APK audit')
+    static.add_argument('--asset-ripper', type=Path, help='Custom AssetRipper GUI executable')
+    static.add_argument('--unity-timeout', type=int, default=900, help='Unity export timeout in seconds')
+    static.add_argument('--advanced',action='store_true',help='Also analyze object and state-machine methods')
+    static.add_argument('--advanced-suite',type=Path,help='Receiver layouts and state test cases')
+    static.add_argument('--vtable-offset',type=lambda x:int(x,0),help='Measured byte offset of the class vtable')
+    static.add_argument('--symbolic',action='store_true',help='Bounded ARM64 symbolic analysis for --reconstruct')
+    static.add_argument('--reconstruct', action='store_true', help='Generate evidence-bound C# candidates (ARM64)')
+    static.add_argument('--suite', type=Path, help='Freeze vectors for --reconstruct')
+    static.add_argument('--assembly', help='Select an assembly for --reconstruct')
+    static.add_argument('--logic', action='store_true', help='Recover ARM64 method logic (implies --recover)')
     static.add_argument('--recover', action='store_true', help='Recover type/signature structures using Il2CppDumper')
     static.add_argument('--runtime-fallback', action='store_true',
                         help='If static recovery fails for an installed package, try runtime dumpcs')
@@ -210,7 +334,7 @@ def main(argv=None):
     static.add_argument('--engine', default='ghidra', choices=['ghidra', 'ida'],
                         help='Native decompiler engine for --decompile')
     static.add_argument('--ida-path', type=Path, help='Path to idat64/idat when --engine ida')
-    static.add_argument('--filter', default=r'^(GameUtility|ConfigProxy|FarmMockConfigAsset)\$\$', help='Native method-name regex')
+    static.add_argument('--filter', default=None, help='Native method-name regex')
     static.add_argument('--limit', type=int, default=20)
     static.add_argument('--timeout', type=int, default=15, help='Decompiler timeout per function')
     args = parser.parse_args(argv)

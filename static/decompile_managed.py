@@ -39,6 +39,7 @@ def find_input(args):
 
 
 ILSPY_VERSION = '9.1.0.7988'
+ILSPY_SHA256 = '2b5058f5ccc164c33b7aabf1a5eb0cf3d3a6af6c145aaf58efd3ed891443af7c'
 
 
 def provision_ilspy():
@@ -49,10 +50,17 @@ def provision_ilspy():
         return exe.resolve()
     if not shutil.which('dotnet'):
         return None
-    tool_dir.mkdir(parents=True, exist_ok=True)
-    print('Installing ILSpyCmd %s into %s' % (ILSPY_VERSION, tool_dir), flush=True)
-    result = subprocess.run(['dotnet', 'tool', 'install', 'ilspycmd', '--version', ILSPY_VERSION,
-                             '--tool-path', str(tool_dir)])
+    from trusted import download
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        package = 'ilspycmd.' + ILSPY_VERSION + '.nupkg'
+        download('https://api.nuget.org/v3-flatcontainer/ilspycmd/' + ILSPY_VERSION + '/' + package,
+                 Path(tmp) / package, ILSPY_SHA256)
+        config = Path(tmp) / 'nuget.config'
+        config.write_text('<configuration><packageSources><clear/><add key="verified" value="."/></packageSources></configuration>', 'utf8')
+        result = subprocess.run(['dotnet', 'tool', 'install', 'ilspycmd', '--version', ILSPY_VERSION,
+                                 '--configfile', str(config), '--tool-path', str(tool_dir)],
+                                env=dict(os.environ, NUGET_PACKAGES=str(Path(tmp) / 'packages')))
     return exe.resolve() if result.returncode == 0 and exe.is_file() else None
 
 
@@ -69,6 +77,12 @@ def find_tool(explicit):
         candidates.append(Path(path_tool))
     for candidate in candidates:
         if candidate.is_file():
+            if not explicit and candidate.parent == ROOT / 'tools' / 'ilspycmd':
+                from trusted import check
+                package = next(candidate.parent.rglob('ilspycmd.' + ILSPY_VERSION + '.nupkg'), None)
+                if package is None:
+                    raise ValueError('Cached ILSpy package missing. Specify --ilspy for a trusted custom tool.')
+                check(package, ILSPY_SHA256)
             return candidate.resolve()
     provisioned = provision_ilspy()
     if provisioned:
@@ -90,6 +104,8 @@ def main(argv=None):
     source_path = find_input(args)
     tool = find_tool(args.ilspy)
     output = args.out.expanduser().resolve()
+    if output.exists() and any(output.iterdir()):
+        parser.error('choose a new or empty output directory')
     output.mkdir(parents=True, exist_ok=True)
     src = output / 'src'
     src.mkdir(exist_ok=True)
@@ -98,7 +114,7 @@ def main(argv=None):
     command = [str(tool), '-p', '-o', str(src), str(source_path)]
     for reference in args.reference:
         ref = reference.expanduser().resolve()
-        if not ref.is_file():
+        if not ref.exists():
             raise ValueError('reference not found: ' + str(ref))
         command += ['-r', str(ref)]
     started = dt.datetime.now().astimezone().isoformat(timespec='seconds')
@@ -127,6 +143,8 @@ def main(argv=None):
                   'tool': str(tool), 'input': str(source_path), 'input_sha256': sha256(source_path),
                   'output': str(output), 'exit_code': 124, 'source_files': len(list(src.rglob('*.cs'))),
                   'status': 'timeout'}
+    if not report['source_files'] and report['status'] == 'completed':
+        report.update(status='failed', error='No C# files produced')
     report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
     if args.case:
         manifest = args.case.expanduser().resolve() / 'case.json'
@@ -136,7 +154,7 @@ def main(argv=None):
             record = {'name': report_path.name, 'path': str(report_path), 'kind': 'managed-decompile',
                       'source_sha256': report.get('input_sha256'), 'tool': str(tool),
                       'report': str(report_path), 'added': dt.datetime.now().isoformat()}
-            artifacts[:] = [item for item in artifacts if item.get('path') != str(output)]
+            artifacts[:] = [item for item in artifacts if item.get('path') != str(report_path)]
             artifacts.append(record)
             manifest.write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
     print('Input:', source_path)

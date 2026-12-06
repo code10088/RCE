@@ -1,40 +1,78 @@
-# 运行产物（动态/静态每次任务都会生成，不入库）
-/out/
+# 默认分析输出及本地样本目录
 out/
+/samples/
+/cases/
+**/export/ExportedProject/
+**/export/AuxiliaryFiles/
+**/reconstruction/case.sqlite*
+**/reconstruction/integration-plan.json
+DummyDll/
+*.log
 
-# 首次运行自动下载的第三方工具缓存（体积大，可按需重新拉取）
+# 第三方工具缓存，保留工具版本和下载摘要
+/tools/AssetRipper-*/
+/tools/managed-python/
+/tools/bundletool/
+/tools/Cpp2IL/
+/tools/solver/
 /tools/ghidra/
 /tools/jdk21/
 /tools/ilspycmd/
 /tools/Il2CppDumper-*/
 /tools/il2cppinspector/
 /tools/frida-server/
-# repack 生成的调试签名库（不要入库）
-/tools/harness-debug.keystore
-# 保留描述下载来源的清单，便于复现环境
 !/tools/native-tools-source.json
 
-# 抓到的样本与敏感二进制
+# 签名材料、审核凭据和本地环境变量
+*.keystore
+*.jks
+*.key
+*.pem
+*.pfx
+*.p12
+approval.json
+.env
+.env.*
+!.env.example
+
+# Android 安装包、Unity 资源和原生二进制
 *.apk
 *.apks
+*.aab
+*.apkm
 *.xapk
 *.obb
+*.dex
+*.bundle
+*.unity3d
+*.assets
+*.resS
 *.dll
 *.so
+*.exe
+*.pdb
 *.bytes
 *.dat
-global-metadata.dat
 
-# Python
+# .NET 工作进程构建产物
+/workers/**/bin/
+/workers/**/obj/
+
+# Python 环境与缓存
 __pycache__/
 *.py[cod]
 *.egg-info/
 .venv/
 venv/
-.env
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
 
 # 编辑器 / 系统
 .vscode/
 .idea/
+.vs/
 .DS_Store
 Thumbs.db

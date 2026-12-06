@@ -49,7 +49,10 @@ New-Item -ItemType Directory -Force -Path $Extract | Out-Null
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $apkFull = [IO.Path]::GetFullPath($ApkPath)
-$apkHash = (Get-FileHash -LiteralPath $apkFull -Algorithm SHA256).Hash
+$sha = [Security.Cryptography.SHA256]::Create()
+$inputStream = [IO.File]::OpenRead($apkFull)
+try { $apkHash = [BitConverter]::ToString($sha.ComputeHash($inputStream)).Replace('-', '') }
+finally { $inputStream.Dispose(); $sha.Dispose() }
 $zip = [IO.Compression.ZipFile]::OpenRead($apkFull)
 $entries = @($zip.Entries)
 
@@ -92,7 +95,15 @@ foreach ($item in $textCandidates) { [void]$extractNames.Add($item) }
 foreach ($entry in $entries) {
     if ($entry.FullName -notin $extractNames) { continue }
     $relative = $entry.FullName -replace '/', '\\'
-    $destination = Join-Path $Extract $relative
+    $root = [IO.Path]::GetFullPath($Extract).TrimEnd('\') + '\'
+    if ([IO.Path]::IsPathRooted($relative) -or $relative.Contains(':') -or
+        ($relative.Split('\') | Where-Object { $_ -match '[. ]$' })) {
+        throw "Unsafe archive path: $relative"
+    }
+    $destination = [IO.Path]::GetFullPath((Join-Path $root $relative))
+    if (-not $destination.StartsWith($root, [StringComparison]::OrdinalIgnoreCase)) {
+        throw "Unsafe archive path: $relative"
+    }
     $parent = Split-Path -Parent $destination
     New-Item -ItemType Directory -Force -Path $parent | Out-Null
     $stream = $entry.Open()

@@ -77,6 +77,16 @@ python tool.py dynamic --pkg com.example.game --mode dumpso
 python tool.py static --package com.example.game --device DEVICE_ID --recover --runtime-fallback
 ```
 
+### 可选步骤 · Android Unity 工程重建
+
+使用 `static --apk game.apk --unity-project` 同时审计和导出，或将 `collect` 结果目录传给 `unity-project --input`。
+核对 `rebuild.json` 中的场景、冲突、脚本与插件、未解析 GUID 和警告。静态导出与运行时验证分别记录。
+详见 [Unity 工程重建](UNITY_PROJECT.md) 和 [Android 扩展、依赖评分及 ARM64 逻辑](ANDROID_EXTENSIONS.md)。
+
+### 可选步骤 · 方法重建
+
+在已恢复符号的案例运行 `python tool.py reconstruct run --case out/game --assembly GameCode --suite suite.json`。生成的类型化候选与独立验证记录位于 reconstruction 子目录。只有通过审核的实现才进入独立工程副本。详见 [方法重建手册](RECONSTRUCT.md)。
+
 ## 3. 托管层与 native 边界识别
 
 对每个关键类和方法建立映射：

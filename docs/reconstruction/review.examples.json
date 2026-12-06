@@ -1,0 +1,450 @@
+{
+  "synthetic": true,
+  "cases": [
+    {
+      "name": "通过样例，仅允许试装到副本",
+      "record": {
+        "build": "395aa0b0e625728f6ee72ac23c267dbd4a7b95f469b82c2a950e14f0603526c5",
+        "method": "fab59c76bdda3399a887a615b9558b763babe3cd2111da51d818fa42515a5a9d",
+        "candidate": "ba4e586d9645eeb9e880309cb85bbedde21738fc2fc5efb76fc73e3d2dede376",
+        "tested_candidate": "ba4e586d9645eeb9e880309cb85bbedde21738fc2fc5efb76fc73e3d2dede376",
+        "suite": "36cbb2456d13e36a77b5c058dbff3c989bcaa359b6dc81b3106eeaa5bfe54ddc",
+        "oracle": "4dfbc66f429119557b50e41ade0a835d71cc20b60a160377cffe7948beb45920",
+        "environment": "ed803ebaf5e6802cca2132164095a8cd8e61b613c53b7f8de1d7c1e37aa6dc12",
+        "project": "660752609f7270159b02ef1d4079c2af65d50b027d78851e69ce73091339bd28",
+        "reviewed_project": "660752609f7270159b02ef1d4079c2af65d50b027d78851e69ce73091339bd28",
+        "reviewed_candidate": "ba4e586d9645eeb9e880309cb85bbedde21738fc2fc5efb76fc73e3d2dede376",
+        "rollback": "e5235116c529af3c0e63e789c593c7dbd5c5e9a8075af0cc5bcb68c54985fbc7",
+        "version": "1.0",
+        "required_cases": 12,
+        "passed_cases": 12,
+        "checks": {
+          "build_match": true,
+          "method_unique": true,
+          "semantic_closure": true,
+          "compiles": true,
+          "oracle_independent": true,
+          "holdout_frozen": true,
+          "all_required_pass": true,
+          "branches_covered": true,
+          "effects_compared": true,
+          "mutant_rejected": true,
+          "review_bound": true,
+          "rollback_ready": true
+        }
+      },
+      "expected": "eligible_for_trial_copy",
+      "reasons": []
+    },
+    {
+      "name": "编译通过但无独立参照",
+      "record": {
+        "build": "395aa0b0e625728f6ee72ac23c267dbd4a7b95f469b82c2a950e14f0603526c5",
+        "method": "fab59c76bdda3399a887a615b9558b763babe3cd2111da51d818fa42515a5a9d",
+        "candidate": "ba4e586d9645eeb9e880309cb85bbedde21738fc2fc5efb76fc73e3d2dede376",
+        "tested_candidate": "ba4e586d9645eeb9e880309cb85bbedde21738fc2fc5efb76fc73e3d2dede376",
+        "suite": "36cbb2456d13e36a77b5c058dbff3c989bcaa359b6dc81b3106eeaa5bfe54ddc",
+        "oracle": "4dfbc66f429119557b50e41ade0a835d71cc20b60a160377cffe7948beb45920",
+        "environment": "ed803ebaf5e6802cca2132164095a8cd8e61b613c53b7f8de1d7c1e37aa6dc12",
+        "project": "660752609f7270159b02ef1d4079c2af65d50b027d78851e69ce73091339bd28",
+        "reviewed_project": "660752609f7270159b02ef1d4079c2af65d50b027d78851e69ce73091339bd28",
+        "reviewed_candidate": "ba4e586d9645eeb9e880309cb85bbedde21738fc2fc5efb76fc73e3d2dede376",
+        "rollback": "e5235116c529af3c0e63e789c593c7dbd5c5e9a8075af0cc5bcb68c54985fbc7",
+        "version": "1.0",
+        "required_cases": 12,
+        "passed_cases": 12,
+        "checks": {
+          "build_match": true,
+          "method_unique": true,
+          "semantic_closure": true,
+          "compiles": true,
+          "oracle_independent": false,
+          "holdout_frozen": true,
+          "all_required_pass": true,
+          "branches_covered": true,
+          "effects_compared": true,
+          "mutant_rejected": true,
+          "review_bound": true,
+          "rollback_ready": true
+        }
+      },
+      "expected": "block",
+      "reasons": [
+        "oracle_independent"
+      ]
+    },
+    {
+      "name": "共享代码未区分泛型实例",
+      "record": {
+        "build": "395aa0b0e625728f6ee72ac23c267dbd4a7b95f469b82c2a950e14f0603526c5",
+        "method": "fab59c76bdda3399a887a615b9558b763babe3cd2111da51d818fa42515a5a9d",
+        "candidate": "ba4e586d9645eeb9e880309cb85bbedde21738fc2fc5efb76fc73e3d2dede376",
+        "tested_candidate": "ba4e586d9645eeb9e880309cb85bbedde21738fc2fc5efb76fc73e3d2dede376",
+        "suite": "36cbb2456d13e36a77b5c058dbff3c989bcaa359b6dc81b3106eeaa5bfe54ddc",
+        "oracle": "4dfbc66f429119557b50e41ade0a835d71cc20b60a160377cffe7948beb45920",
+        "environment": "ed803ebaf5e6802cca2132164095a8cd8e61b613c53b7f8de1d7c1e37aa6dc12",
+        "project": "660752609f7270159b02ef1d4079c2af65d50b027d78851e69ce73091339bd28",
+        "reviewed_project": "660752609f7270159b02ef1d4079c2af65d50b027d78851e69ce73091339bd28",
+        "reviewed_candidate": "ba4e586d9645eeb9e880309cb85bbedde21738fc2fc5efb76fc73e3d2dede376",
+        "rollback": "e5235116c529af3c0e63e789c593c7dbd5c5e9a8075af0cc5bcb68c54985fbc7",
+        "version": "1.0",
+        "required_cases": 12,
+        "passed_cases": 12,
+        "checks": {
+          "build_match": true,
+          "method_unique": false,
+          "semantic_closure": true,
+          "compiles": true,
+          "oracle_independent": true,
+          "holdout_frozen": true,
+          "all_required_pass": true,
+          "branches_covered": true,
+          "effects_compared": true,
+          "mutant_rejected": true,
+          "review_bound": true,
+          "rollback_ready": true
+        }
+      },
+      "expected": "block",
+      "reasons": [
+        "method_unique"
+      ]
+    },
+    {
+      "name": "测试后改写了候选",
+      "record": {
+        "build": "395aa0b0e625728f6ee72ac23c267dbd4a7b95f469b82c2a950e14f0603526c5",
+        "method": "fab59c76bdda3399a887a615b9558b763babe3cd2111da51d818fa42515a5a9d",
+        "candidate": "d67e2e944994496c8d8ec76eed0cf9f09679448d584b532bebf941852a37f5ed",
+        "tested_candidate": "ba4e586d9645eeb9e880309cb85bbedde21738fc2fc5efb76fc73e3d2dede376",
+        "suite": "36cbb2456d13e36a77b5c058dbff3c989bcaa359b6dc81b3106eeaa5bfe54ddc",
+        "oracle": "4dfbc66f429119557b50e41ade0a835d71cc20b60a160377cffe7948beb45920",
+        "environment": "ed803ebaf5e6802cca2132164095a8cd8e61b613c53b7f8de1d7c1e37aa6dc12",
+        "project": "660752609f7270159b02ef1d4079c2af65d50b027d78851e69ce73091339bd28",
+        "reviewed_project": "660752609f7270159b02ef1d4079c2af65d50b027d78851e69ce73091339bd28",
+        "reviewed_candidate": "ba4e586d9645eeb9e880309cb85bbedde21738fc2fc5efb76fc73e3d2dede376",
+        "rollback": "e5235116c529af3c0e63e789c593c7dbd5c5e9a8075af0cc5bcb68c54985fbc7",
+        "version": "1.0",
+        "required_cases": 12,
+        "passed_cases": 12,
+        "checks": {
+          "build_match": true,
+          "method_unique": true,
+          "semantic_closure": true,
+          "compiles": true,
+          "oracle_independent": true,
+          "holdout_frozen": true,
+          "all_required_pass": true,
+          "branches_covered": true,
+          "effects_compared": true,
+          "mutant_rejected": true,
+          "review_bound": true,
+          "rollback_ready": true
+        }
+      },
+      "expected": "block",
+      "reasons": [
+        "stale_test",
+        "stale_review"
+      ]
+    },
+    {
+      "name": "只比较了返回值",
+      "record": {
+        "build": "395aa0b0e625728f6ee72ac23c267dbd4a7b95f469b82c2a950e14f0603526c5",
+        "method": "fab59c76bdda3399a887a615b9558b763babe3cd2111da51d818fa42515a5a9d",
+        "candidate": "ba4e586d9645eeb9e880309cb85bbedde21738fc2fc5efb76fc73e3d2dede376",
+        "tested_candidate": "ba4e586d9645eeb9e880309cb85bbedde21738fc2fc5efb76fc73e3d2dede376",
+        "suite": "36cbb2456d13e36a77b5c058dbff3c989bcaa359b6dc81b3106eeaa5bfe54ddc",
+        "oracle": "4dfbc66f429119557b50e41ade0a835d71cc20b60a160377cffe7948beb45920",
+        "environment": "ed803ebaf5e6802cca2132164095a8cd8e61b613c53b7f8de1d7c1e37aa6dc12",
+        "project": "660752609f7270159b02ef1d4079c2af65d50b027d78851e69ce73091339bd28",
+        "reviewed_project": "660752609f7270159b02ef1d4079c2af65d50b027d78851e69ce73091339bd28",
+        "reviewed_candidate": "ba4e586d9645eeb9e880309cb85bbedde21738fc2fc5efb76fc73e3d2dede376",
+        "rollback": "e5235116c529af3c0e63e789c593c7dbd5c5e9a8075af0cc5bcb68c54985fbc7",
+        "version": "1.0",
+        "required_cases": 12,
+        "passed_cases": 12,
+        "checks": {
+          "build_match": true,
+          "method_unique": true,
+          "semantic_closure": true,
+          "compiles": true,
+          "oracle_independent": true,
+          "holdout_frozen": true,
+          "all_required_pass": true,
+          "branches_covered": true,
+          "effects_compared": false,
+          "mutant_rejected": true,
+          "review_bound": true,
+          "rollback_ready": true
+        }
+      },
+      "expected": "block",
+      "reasons": [
+        "effects_compared"
+      ]
+    },
+    {
+      "name": "跳过一个必测用例",
+      "record": {
+        "build": "395aa0b0e625728f6ee72ac23c267dbd4a7b95f469b82c2a950e14f0603526c5",
+        "method": "fab59c76bdda3399a887a615b9558b763babe3cd2111da51d818fa42515a5a9d",
+        "candidate": "ba4e586d9645eeb9e880309cb85bbedde21738fc2fc5efb76fc73e3d2dede376",
+        "tested_candidate": "ba4e586d9645eeb9e880309cb85bbedde21738fc2fc5efb76fc73e3d2dede376",
+        "suite": "36cbb2456d13e36a77b5c058dbff3c989bcaa359b6dc81b3106eeaa5bfe54ddc",
+        "oracle": "4dfbc66f429119557b50e41ade0a835d71cc20b60a160377cffe7948beb45920",
+        "environment": "ed803ebaf5e6802cca2132164095a8cd8e61b613c53b7f8de1d7c1e37aa6dc12",
+        "project": "660752609f7270159b02ef1d4079c2af65d50b027d78851e69ce73091339bd28",
+        "reviewed_project": "660752609f7270159b02ef1d4079c2af65d50b027d78851e69ce73091339bd28",
+        "reviewed_candidate": "ba4e586d9645eeb9e880309cb85bbedde21738fc2fc5efb76fc73e3d2dede376",
+        "rollback": "e5235116c529af3c0e63e789c593c7dbd5c5e9a8075af0cc5bcb68c54985fbc7",
+        "version": "1.0",
+        "required_cases": 12,
+        "passed_cases": 11,
+        "checks": {
+          "build_match": true,
+          "method_unique": true,
+          "semantic_closure": true,
+          "compiles": true,
+          "oracle_independent": true,
+          "holdout_frozen": true,
+          "all_required_pass": false,
+          "branches_covered": true,
+          "effects_compared": true,
+          "mutant_rejected": true,
+          "review_bound": true,
+          "rollback_ready": true
+        }
+      },
+      "expected": "block",
+      "reasons": [
+        "all_required_pass",
+        "count_mismatch"
+      ]
+    },
+    {
+      "name": "有未解释的间接跳转",
+      "record": {
+        "build": "395aa0b0e625728f6ee72ac23c267dbd4a7b95f469b82c2a950e14f0603526c5",
+        "method": "fab59c76bdda3399a887a615b9558b763babe3cd2111da51d818fa42515a5a9d",
+        "candidate": "ba4e586d9645eeb9e880309cb85bbedde21738fc2fc5efb76fc73e3d2dede376",
+        "tested_candidate": "ba4e586d9645eeb9e880309cb85bbedde21738fc2fc5efb76fc73e3d2dede376",
+        "suite": "36cbb2456d13e36a77b5c058dbff3c989bcaa359b6dc81b3106eeaa5bfe54ddc",
+        "oracle": "4dfbc66f429119557b50e41ade0a835d71cc20b60a160377cffe7948beb45920",
+        "environment": "ed803ebaf5e6802cca2132164095a8cd8e61b613c53b7f8de1d7c1e37aa6dc12",
+        "project": "660752609f7270159b02ef1d4079c2af65d50b027d78851e69ce73091339bd28",
+        "reviewed_project": "660752609f7270159b02ef1d4079c2af65d50b027d78851e69ce73091339bd28",
+        "reviewed_candidate": "ba4e586d9645eeb9e880309cb85bbedde21738fc2fc5efb76fc73e3d2dede376",
+        "rollback": "e5235116c529af3c0e63e789c593c7dbd5c5e9a8075af0cc5bcb68c54985fbc7",
+        "version": "1.0",
+        "required_cases": 12,
+        "passed_cases": 12,
+        "checks": {
+          "build_match": true,
+          "method_unique": true,
+          "semantic_closure": false,
+          "compiles": true,
+          "oracle_independent": true,
+          "holdout_frozen": true,
+          "all_required_pass": true,
+          "branches_covered": true,
+          "effects_compared": true,
+          "mutant_rejected": true,
+          "review_bound": true,
+          "rollback_ready": true
+        }
+      },
+      "expected": "block",
+      "reasons": [
+        "semantic_closure"
+      ]
+    },
+    {
+      "name": "测试无法检出错误版本",
+      "record": {
+        "build": "395aa0b0e625728f6ee72ac23c267dbd4a7b95f469b82c2a950e14f0603526c5",
+        "method": "fab59c76bdda3399a887a615b9558b763babe3cd2111da51d818fa42515a5a9d",
+        "candidate": "ba4e586d9645eeb9e880309cb85bbedde21738fc2fc5efb76fc73e3d2dede376",
+        "tested_candidate": "ba4e586d9645eeb9e880309cb85bbedde21738fc2fc5efb76fc73e3d2dede376",
+        "suite": "36cbb2456d13e36a77b5c058dbff3c989bcaa359b6dc81b3106eeaa5bfe54ddc",
+        "oracle": "4dfbc66f429119557b50e41ade0a835d71cc20b60a160377cffe7948beb45920",
+        "environment": "ed803ebaf5e6802cca2132164095a8cd8e61b613c53b7f8de1d7c1e37aa6dc12",
+        "project": "660752609f7270159b02ef1d4079c2af65d50b027d78851e69ce73091339bd28",
+        "reviewed_project": "660752609f7270159b02ef1d4079c2af65d50b027d78851e69ce73091339bd28",
+        "reviewed_candidate": "ba4e586d9645eeb9e880309cb85bbedde21738fc2fc5efb76fc73e3d2dede376",
+        "rollback": "e5235116c529af3c0e63e789c593c7dbd5c5e9a8075af0cc5bcb68c54985fbc7",
+        "version": "1.0",
+        "required_cases": 12,
+        "passed_cases": 12,
+        "checks": {
+          "build_match": true,
+          "method_unique": true,
+          "semantic_closure": true,
+          "compiles": true,
+          "oracle_independent": true,
+          "holdout_frozen": true,
+          "all_required_pass": true,
+          "branches_covered": true,
+          "effects_compared": true,
+          "mutant_rejected": false,
+          "review_bound": true,
+          "rollback_ready": true
+        }
+      },
+      "expected": "block",
+      "reasons": [
+        "mutant_rejected"
+      ]
+    },
+    {
+      "name": "工程已在审核后变化",
+      "record": {
+        "build": "395aa0b0e625728f6ee72ac23c267dbd4a7b95f469b82c2a950e14f0603526c5",
+        "method": "fab59c76bdda3399a887a615b9558b763babe3cd2111da51d818fa42515a5a9d",
+        "candidate": "ba4e586d9645eeb9e880309cb85bbedde21738fc2fc5efb76fc73e3d2dede376",
+        "tested_candidate": "ba4e586d9645eeb9e880309cb85bbedde21738fc2fc5efb76fc73e3d2dede376",
+        "suite": "36cbb2456d13e36a77b5c058dbff3c989bcaa359b6dc81b3106eeaa5bfe54ddc",
+        "oracle": "4dfbc66f429119557b50e41ade0a835d71cc20b60a160377cffe7948beb45920",
+        "environment": "ed803ebaf5e6802cca2132164095a8cd8e61b613c53b7f8de1d7c1e37aa6dc12",
+        "project": "a0b6988682ec993cf94abb9ecd65b15e1a4b2c642e6f5d4a0d88298130caeca2",
+        "reviewed_project": "660752609f7270159b02ef1d4079c2af65d50b027d78851e69ce73091339bd28",
+        "reviewed_candidate": "ba4e586d9645eeb9e880309cb85bbedde21738fc2fc5efb76fc73e3d2dede376",
+        "rollback": "e5235116c529af3c0e63e789c593c7dbd5c5e9a8075af0cc5bcb68c54985fbc7",
+        "version": "1.0",
+        "required_cases": 12,
+        "passed_cases": 12,
+        "checks": {
+          "build_match": true,
+          "method_unique": true,
+          "semantic_closure": true,
+          "compiles": true,
+          "oracle_independent": true,
+          "holdout_frozen": true,
+          "all_required_pass": true,
+          "branches_covered": true,
+          "effects_compared": true,
+          "mutant_rejected": true,
+          "review_bound": true,
+          "rollback_ready": true
+        }
+      },
+      "expected": "block",
+      "reasons": [
+        "stale_review"
+      ]
+    },
+    {
+      "name": "缺少回滚清单",
+      "record": {
+        "build": "395aa0b0e625728f6ee72ac23c267dbd4a7b95f469b82c2a950e14f0603526c5",
+        "method": "fab59c76bdda3399a887a615b9558b763babe3cd2111da51d818fa42515a5a9d",
+        "candidate": "ba4e586d9645eeb9e880309cb85bbedde21738fc2fc5efb76fc73e3d2dede376",
+        "tested_candidate": "ba4e586d9645eeb9e880309cb85bbedde21738fc2fc5efb76fc73e3d2dede376",
+        "suite": "36cbb2456d13e36a77b5c058dbff3c989bcaa359b6dc81b3106eeaa5bfe54ddc",
+        "oracle": "4dfbc66f429119557b50e41ade0a835d71cc20b60a160377cffe7948beb45920",
+        "environment": "ed803ebaf5e6802cca2132164095a8cd8e61b613c53b7f8de1d7c1e37aa6dc12",
+        "project": "660752609f7270159b02ef1d4079c2af65d50b027d78851e69ce73091339bd28",
+        "reviewed_project": "660752609f7270159b02ef1d4079c2af65d50b027d78851e69ce73091339bd28",
+        "reviewed_candidate": "ba4e586d9645eeb9e880309cb85bbedde21738fc2fc5efb76fc73e3d2dede376",
+        "rollback": "e5235116c529af3c0e63e789c593c7dbd5c5e9a8075af0cc5bcb68c54985fbc7",
+        "version": "1.0",
+        "required_cases": 12,
+        "passed_cases": 12,
+        "checks": {
+          "build_match": true,
+          "method_unique": true,
+          "semantic_closure": true,
+          "compiles": true,
+          "oracle_independent": true,
+          "holdout_frozen": true,
+          "all_required_pass": true,
+          "branches_covered": true,
+          "effects_compared": true,
+          "mutant_rejected": true,
+          "review_bound": true,
+          "rollback_ready": false
+        }
+      },
+      "expected": "block",
+      "reasons": [
+        "rollback_ready"
+      ]
+    },
+    {
+      "name": "空测试集不能过关",
+      "record": {
+        "build": "395aa0b0e625728f6ee72ac23c267dbd4a7b95f469b82c2a950e14f0603526c5",
+        "method": "fab59c76bdda3399a887a615b9558b763babe3cd2111da51d818fa42515a5a9d",
+        "candidate": "ba4e586d9645eeb9e880309cb85bbedde21738fc2fc5efb76fc73e3d2dede376",
+        "tested_candidate": "ba4e586d9645eeb9e880309cb85bbedde21738fc2fc5efb76fc73e3d2dede376",
+        "suite": "36cbb2456d13e36a77b5c058dbff3c989bcaa359b6dc81b3106eeaa5bfe54ddc",
+        "oracle": "4dfbc66f429119557b50e41ade0a835d71cc20b60a160377cffe7948beb45920",
+        "environment": "ed803ebaf5e6802cca2132164095a8cd8e61b613c53b7f8de1d7c1e37aa6dc12",
+        "project": "660752609f7270159b02ef1d4079c2af65d50b027d78851e69ce73091339bd28",
+        "reviewed_project": "660752609f7270159b02ef1d4079c2af65d50b027d78851e69ce73091339bd28",
+        "reviewed_candidate": "ba4e586d9645eeb9e880309cb85bbedde21738fc2fc5efb76fc73e3d2dede376",
+        "rollback": "e5235116c529af3c0e63e789c593c7dbd5c5e9a8075af0cc5bcb68c54985fbc7",
+        "version": "1.0",
+        "required_cases": 0,
+        "passed_cases": 0,
+        "checks": {
+          "build_match": true,
+          "method_unique": true,
+          "semantic_closure": true,
+          "compiles": true,
+          "oracle_independent": true,
+          "holdout_frozen": true,
+          "all_required_pass": true,
+          "branches_covered": true,
+          "effects_compared": true,
+          "mutant_rejected": true,
+          "review_bound": true,
+          "rollback_ready": true
+        }
+      },
+      "expected": "block",
+      "reasons": [
+        "invalid_record"
+      ]
+    },
+    {
+      "name": "未固定保留集和分支范围",
+      "record": {
+        "build": "395aa0b0e625728f6ee72ac23c267dbd4a7b95f469b82c2a950e14f0603526c5",
+        "method": "fab59c76bdda3399a887a615b9558b763babe3cd2111da51d818fa42515a5a9d",
+        "candidate": "ba4e586d9645eeb9e880309cb85bbedde21738fc2fc5efb76fc73e3d2dede376",
+        "tested_candidate": "ba4e586d9645eeb9e880309cb85bbedde21738fc2fc5efb76fc73e3d2dede376",
+        "suite": "36cbb2456d13e36a77b5c058dbff3c989bcaa359b6dc81b3106eeaa5bfe54ddc",
+        "oracle": "4dfbc66f429119557b50e41ade0a835d71cc20b60a160377cffe7948beb45920",
+        "environment": "ed803ebaf5e6802cca2132164095a8cd8e61b613c53b7f8de1d7c1e37aa6dc12",
+        "project": "660752609f7270159b02ef1d4079c2af65d50b027d78851e69ce73091339bd28",
+        "reviewed_project": "660752609f7270159b02ef1d4079c2af65d50b027d78851e69ce73091339bd28",
+        "reviewed_candidate": "ba4e586d9645eeb9e880309cb85bbedde21738fc2fc5efb76fc73e3d2dede376",
+        "rollback": "e5235116c529af3c0e63e789c593c7dbd5c5e9a8075af0cc5bcb68c54985fbc7",
+        "version": "1.0",
+        "required_cases": 12,
+        "passed_cases": 12,
+        "checks": {
+          "build_match": true,
+          "method_unique": true,
+          "semantic_closure": true,
+          "compiles": true,
+          "oracle_independent": true,
+          "holdout_frozen": false,
+          "all_required_pass": true,
+          "branches_covered": false,
+          "effects_compared": true,
+          "mutant_rejected": true,
+          "review_bound": true,
+          "rollback_ready": true
+        }
+      },
+      "expected": "block",
+      "reasons": [
+        "holdout_frozen",
+        "branches_covered"
+      ]
+    }
+  ]
+}

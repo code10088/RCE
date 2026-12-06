@@ -38,6 +38,54 @@ python tool.py decompile-managed `
 python tool.py analyze out\cases\game-v1\classes.json --mode boundary --json out\cases\game-v1\boundary-report.json
 ```
 
+## 无符号 ELF、重命名与控制流恢复
+
+`reconstruct pair --emulate` 支持在没有节表的 ARM64 ELF 上恢复受支持的辅助方法并记录边界。整数叶函数可用 `reconstruct run --symbolic` 启用位向量求解。详见 [装载、混淆分析及验收](docs/STRIPPED_RUNTIME.md)。
+
+## 不使用原始托管程序集的重建
+
+`python tool.py reconstruct pair --help` 接受 Android ARM64 的 libil2cpp.so 和 global-metadata.dat，重新生成类型与地址线索。支持本项目辅助方法样本的原生执行对照、错误变体测试和 Unity 编辑器回放。可查阅 [双文件恢复与验证边界](docs/PAIR_ONLY.md)。
+
+## 剩余方法与复杂行为
+
+`python tool.py reconstruct residual --help` 使用真实托管程序集补齐已配对案例的剩余方法。新增命名对象图、泛型上下文、等待器协议、同步访问、异常表及独立编辑器验证。参见 [剩余方法和压力测试](docs/RESIDUAL.md)。
+
+## 对象、虚调用与状态机
+
+`python tool.py reconstruct advanced --case out/game` 可在已配对的计划上自动发现可分析的方法，另可指定 `--suite` 和经过确认的 `--vtable-offset`。APK 一次运行使用 `static --reconstruct --advanced`。高级结果单独记录，默认只供复核。Cpp2IL 逐条对齐结果见 `reconstruction/alignment.json`。参见 [高级分析与单版本回归](docs/ADVANCED_RECONSTRUCTION.md)。
+
+## Android ARM64 方法重建
+
+从同一构建的 ELF、IL2CPP 元数据和符号恢复受限的 C# 整型方法。新流程包含方法身份、SSA、Roslyn 编译、Unicorn 差分验证、签名审核与工程副本试装。默认不调用模型、不运行外部工程。完整命令、依赖、验证范围与阻塞条件见 [方法重建手册](docs/RECONSTRUCT.md) 和 [设计稿](docs/RCE_RECONSTRUCTION.md)。
+
+```powershell
+python tool.py reconstruct --help
+python tool.py static --apk game.apk --reconstruct --assembly GameCode --limit 50 --out out/game
+python tool.py reconstruct report --case out/game
+```
+
+## Android Unity 工程自动重建
+
+现在支持 AAB / APKS 设备选择、Addressables 依赖核对、C# 和热更 DLL 绑定、工程静态评分及 Android ARM64 逻辑分析。
+完整用法和实测范围见 [重建扩展](docs/ANDROID_EXTENSIONS.md)。
+
+Windows x64 首次执行 `python tool.py unity-project --install`，已配置工具的机器可以直接运行。
+
+```powershell
+# 独立导出。支持 APK、APKS、XAPK、OBB、多个分包、AssetBundle 和已提取的目录
+python tool.py unity-project --input C:\samples\game.apk --out out\game-project
+
+# 按设备规格重建。省略规格时 AAB 使用 universal 模式
+python tool.py static --apk C:\samples\game.aab --device-spec phone.json --unity-project --out out\phone
+
+# 静态审计后导出，按需追加 --recover
+python tool.py static --apk C:\samples\game.apks --unity-project --out out\game-analysis
+```
+
+独立命令生成 `export/ExportedProject`、`engine.log` 和 `rebuild.json`。静态审计模式把这些文件放在输出目录的 `unity/` 下。
+可查看场景、预制体、材质、脚本和缺失引用。IL2CPP 方法体不会自动恢复，打开来源不明的工程前请检查脚本和插件。
+参见 [Android 重建与复测说明](docs/UNITY_PROJECT.md)。
+
 ## 统一入口（推荐）
 
 在本目录执行 `python tool.py --help` 查看工具入口。
@@ -72,7 +120,7 @@ python tool.py dynamic --pkg com.example.game --mode hot --late-agent --startup-
 
 每次静态任务默认创建 `out/static/<名称>-<时间戳>/`，也可以用 `--out` 指定新目录。
 `workflow.json` 记录各步骤退出码；步骤失败时不会继续处理，成功产物与失败日志均保留。
-说明：`static --package` 保持兼容模式，默认审计首个 APK；需要完整 split 安装包时，先使用
+说明：`static --package --unity-project` 会按设备返回的路径收集分包并合并分析。单独使用 `static --package` 仍默认只审计首个 APK。需要完整 split 安装包时，先使用
 `tool.py collect --package ... --device ...` 收集全部输入，再对收集结果进行后续分析，不能把 base.apk
 的检查结果当成全安装包覆盖。
 

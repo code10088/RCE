@@ -1,69 +1,25 @@
 """Export selected IL2CPP native functions as Ghidra pseudo-C (Windows)."""
 import argparse
-import hashlib
 import shutil
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
-import urllib.request
-import zipfile
-
-ROOT = Path(__file__).resolve().parents[1]
+from trusted import ROOT, install_zip, digest
 
 
-def fetch_json(url):
-    request = urllib.request.Request(url, headers={'User-Agent': 'il2cpp-harness'})
-    with urllib.request.urlopen(request, timeout=60) as response:
-        return json.load(response)
-
-
-def download_extract(url, directory):
-    directory.mkdir(parents=True, exist_ok=True)
-    archive = directory / 'download.zip'
-    if not archive.is_file():
-        print('Downloading:', url, flush=True)
-        downloader = shutil.which('curl.exe') or shutil.which('curl')
-        if downloader:
-            subprocess.run([downloader, '-L', '--fail', '--retry', '5', '--retry-all-errors',
-                            '-C', '-', '-o', str(archive), url], check=True)
-        else:
-            urllib.request.urlretrieve(url, archive)
-    print('Extracting:', archive, flush=True)
-    with zipfile.ZipFile(archive) as z:
-        for item in z.infolist():
-            if not (directory / item.filename).resolve().is_relative_to(directory.resolve()):
-                raise ValueError('Unsafe ZIP path')
-        z.extractall(directory)
-    return hashlib.sha256(archive.read_bytes()).hexdigest()
-
-
-def provision():
+def provision(java_home=None):
     tools = ROOT / 'tools'
-    ghidra_root = tools / 'ghidra'
-    jdks = tools / 'jdk21'
-    headless = list(ghidra_root.glob('*/support/analyzeHeadless.bat'))
-    provenance = {}
-    if not headless:
-        release = fetch_json('https://api.github.com/repos/NationalSecurityAgency/ghidra/releases/latest')
-        asset = next(a for a in release['assets'] if 'PUBLIC' in a['name'] and a['name'].endswith('.zip'))
-        provenance['ghidra_url'] = asset['browser_download_url']
-        provenance['ghidra_sha256'] = download_extract(asset['browser_download_url'], ghidra_root)
-        headless = list(ghidra_root.glob('*/support/analyzeHeadless.bat'))
-    jdk = list(jdks.glob('*/bin/javac.exe'))
-    if not jdk:
-        assets = fetch_json('https://api.adoptium.net/v3/assets/latest/21/hotspot?architecture=x64&image_type=jdk&os=windows&vendor=eclipse')
-        package = assets[0]['binary']['package']
-        provenance['jdk_url'] = package['link']
-        digest = download_extract(package['link'], jdks)
-        if digest.lower() != package['checksum'].lower():
-            raise ValueError('JDK download checksum mismatch')
-        provenance['jdk_sha256'] = digest
-        jdk = list(jdks.glob('*/bin/javac.exe'))
-    if provenance:
-        (tools / 'native-tools-source.json').write_text(json.dumps(provenance, indent=2), encoding='utf-8')
-    return headless[0], jdk[0].parents[1]
+    ghidra, jdks = tools / 'ghidra', tools / 'jdk21'
+    pins = json.loads((tools / 'native-tools-source.json').read_text('utf8'))
+    install_zip(pins['ghidra_url'], ghidra, pins['ghidra_sha256'])
+    if java_home is None:
+        install_zip(pins['jdk_url'], jdks, pins['jdk_sha256'])
+        java_home = next(jdks.glob('*/bin/javac.exe')).parents[1]
+    if not (java_home / 'bin/javac.exe').is_file():
+        raise ValueError('Missing javac.exe in selected JDK')
+    return next(ghidra.glob('*/support/analyzeHeadless.bat')), java_home.resolve()
 
 
 IDA_SCRIPT = r'''# Auto-generated IDAPython: decompile selected addresses with Hex-Rays.
@@ -98,7 +54,7 @@ idc.qexit(0)
 
 
 def run_ghidra(a, selection):
-    launcher, java_home = provision()
+    launcher, java_home = provision(a.java_home)
     env = os.environ.copy()
     env['JAVA_HOME'] = str(java_home)
     env['PATH'] = str(java_home / 'bin') + os.pathsep + env.get('PATH', '')
@@ -147,6 +103,7 @@ def main():
     p.add_argument('--output', type=Path, default=ROOT / 'out/static/mumu-current/native-decompiled')
     p.add_argument('--engine', default='ghidra', choices=['ghidra', 'ida'],
                    help='Ghidra (default, auto-provisioned) or IDA/Hex-Rays (external)')
+    p.add_argument('--java-home', type=Path, help='Trusted local JDK for Ghidra')
     p.add_argument('--ida-path', type=Path, help='Path to idat64/idat when --engine ida')
     a = p.parse_args()
     if a.limit < 1 or a.timeout < 1:
@@ -166,7 +123,24 @@ def main():
                 break
     if not selected:
         p.error('No methods match --filter')
+    if a.output.exists() and any(a.output.iterdir()):
+        p.error('Use an empty output to prevent mixing stale results')
     a.output.mkdir(parents=True, exist_ok=True)
+    if a.engine == 'ghidra':
+        import _elf
+        import sys
+        sys.path.insert(0,str(ROOT))
+        from reconstruction.lift import infer
+        data=a.binary.read_bytes()
+        if data.startswith(b'\x7fELF\x02'):
+            elf=_elf.load_segments(data)
+            for item in selected:
+                offset=_elf.rva_to_offset(elf,item['Address'])
+                item['FileOffset']=offset
+                item['EntryBytes']=data[offset:offset+8].hex()
+                arity=infer(item.get('Signature'))
+                if arity is not None and elf['machine']==183:
+                    item['IntArity']=arity
     selection = a.output / 'selected-methods.json'
     selection.write_text(json.dumps(selected, indent=2, ensure_ascii=False), encoding='utf-8')
     print('Selected unique function addresses:', len(selected), flush=True)
@@ -176,6 +150,9 @@ def main():
         print('Export failed; see %s.log' % a.engine, flush=True)
         return 2
     entries = json.loads(index.read_text(encoding='utf-8'))
+    evidence = dict(binary_sha256=digest(a.binary), symbols_sha256=digest(a.symbols), engine=a.engine,
+                    methods=[e for e in entries if e.get('success')])
+    (a.output / 'observations.json').write_text(json.dumps(evidence, ensure_ascii=False), 'utf8')
     successes = sum(e.get('success', False) for e in entries)
     print(f'Exported {successes}/{len(entries)} functions. Output: {a.output}', flush=True)
     return 0 if returncode == 0 and successes else 2

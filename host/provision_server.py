@@ -15,7 +15,6 @@ import lzma
 import shutil
 import subprocess
 import sys
-import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,6 +35,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--device', help='ADB serial')
+    parser.add_argument('--sha256', help='Expected release archive SHA-256')
     parser.add_argument('--version', help='frida-server version (default: installed frida package)')
     parser.add_argument('--abi', help='Device ABI (default: auto-detect via getprop)')
     parser.add_argument('--name', default='frida-server', help='Remote file name (rename to evade scans)')
@@ -52,6 +52,9 @@ def main():
     except Exception:
         parser.error('frida not installed; pip install frida, or pass --version')
 
+    import re
+    if not re.fullmatch(r'[0-9]+(?:[.][0-9]+){2}', version):
+        parser.error('invalid server version')
     abi = args.abi
     if not abi:
         result = adb(args.device, ['shell', 'getprop', 'ro.product.cpu.abi'],
@@ -66,15 +69,16 @@ def main():
     cache = ROOT / 'tools' / 'frida-server'
     cache.mkdir(parents=True, exist_ok=True)
     xz_path, bin_path = cache / (asset + '.xz'), cache / asset
-    if not bin_path.is_file():
-        print('Downloading:', url, flush=True)
-        try:
-            urllib.request.urlretrieve(url, xz_path)
-        except Exception as exc:
-            parser.error('Download failed (%s). Check that frida-server %s exists for %s.'
-                         % (exc, version, arch))
-        with lzma.open(xz_path) as src, open(bin_path, 'wb') as dst:
+    sys.path.insert(0, str(ROOT / 'static'))
+    from trusted import download, release_digest
+    import tempfile
+    expected = args.sha256 or release_digest('frida/frida', version, asset + '.xz')
+    download(url, xz_path, expected)
+    with tempfile.TemporaryDirectory(dir=cache) as tmp:
+        part = Path(tmp) / 'server'
+        with lzma.open(xz_path) as src, part.open('xb') as dst:
             shutil.copyfileobj(src, dst)
+        part.replace(bin_path)
     print('Local binary:', bin_path)
 
     remote = '%s/%s' % (args.remote_dir.rstrip('/'), args.name)

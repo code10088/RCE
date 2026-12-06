@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RCE proposed method review record 1.0",
+  "description": "Structural validation only. A trusted verifier must recompute checks and compare hashes. This document never authorizes a write.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "build",
+    "method",
+    "candidate",
+    "tested_candidate",
+    "suite",
+    "oracle",
+    "environment",
+    "project",
+    "reviewed_project",
+    "reviewed_candidate",
+    "rollback",
+    "version",
+    "required_cases",
+    "passed_cases",
+    "checks"
+  ],
+  "properties": {
+    "build": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "method": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "candidate": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "tested_candidate": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "suite": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "oracle": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "environment": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "project": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "reviewed_project": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "reviewed_candidate": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "rollback": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "version": {
+      "const": "1.0"
+    },
+    "required_cases": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "passed_cases": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "checks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "build_match",
+        "method_unique",
+        "semantic_closure",
+        "compiles",
+        "oracle_independent",
+        "holdout_frozen",
+        "all_required_pass",
+        "branches_covered",
+        "effects_compared",
+        "mutant_rejected",
+        "review_bound",
+        "rollback_ready"
+      ],
+      "properties": {
+        "build_match": {
+          "type": "boolean",
+          "title": "构建与符号匹配"
+        },
+        "method_unique": {
+          "type": "boolean",
+          "title": "方法实例唯一"
+        },
+        "semantic_closure": {
+          "type": "boolean",
+          "title": "关键控制流、类型和外部写入已解释"
+        },
+        "compiles": {
+          "type": "boolean",
+          "title": "目标引用集编译通过"
+        },
+        "oracle_independent": {
+          "type": "boolean",
+          "title": "有独立行为参照"
+        },
+        "holdout_frozen": {
+          "type": "boolean",
+          "title": "存在独立、冻结的保留集"
+        },
+        "all_required_pass": {
+          "type": "boolean",
+          "title": "必测用例无失败、跳过或不可比"
+        },
+        "branches_covered": {
+          "type": "boolean",
+          "title": "已知可达分支两侧均覆盖"
+        },
+        "effects_compared": {
+          "type": "boolean",
+          "title": "副作用与异常已比对"
+        },
+        "mutant_rejected": {
+          "type": "boolean",
+          "title": "能识别错误变体"
+        },
+        "review_bound": {
+          "type": "boolean",
+          "title": "审核绑定当前变更"
+        },
+        "rollback_ready": {
+          "type": "boolean",
+          "title": "已准备基线和回滚清单"
+        }
+      }
+    }
+  }
+}

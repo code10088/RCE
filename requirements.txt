@@ -10,3 +10,5 @@ frida-tools>=13,<14
 # 只有 emulate / --trace 用到；按需安装：pip install unicorn capstone
 # unicorn>=2,<3
 # capstone>=5,<6
+# reconstruct 的完整依赖见 docs/RECONSTRUCT.md，另需 .NET 10 SDK。
+# ARM64 logic 需要 capstone 5.x。DLL 解析额外需要 pycryptodome 及 requirements-managed.txt，见 docs/ANDROID_EXTENSIONS.md。
