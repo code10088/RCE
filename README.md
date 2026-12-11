@@ -66,6 +66,8 @@ python tool.py reconstruct report --case out/game
 
 ## Android Unity 工程自动重建
 
+导出会生成场景与 Prefab 索引。打开 `integrity.html` 可查看工程评分、场景导航和编辑器验收结果。对可信输入，追加 `--check-editor` 可在临时副本中用匹配版本的 Unity 导入并逐场景检查。指定 `--method-report` 可关联同一构建的方法证据。用法与双版本实测见 [工程验收和兼容矩阵](docs/UNITY_PROJECT.md#工程验收和兼容矩阵)。
+
 现在支持 AAB / APKS 设备选择、Addressables 依赖核对、C# 和热更 DLL 绑定、工程静态评分及 Android ARM64 逻辑分析。
 完整用法和实测范围见 [重建扩展](docs/ANDROID_EXTENSIONS.md)。
 

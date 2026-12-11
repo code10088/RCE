@@ -43,7 +43,7 @@ python tool.py unity-project --input C:\samples\game.apk --asset-cache C:\sample
 
 --asset-cache 可以重复传入。导出模式会把缓存一同交给 AssetRipper，已有工程修复模式只对账。addressables.json 展开常见 JSON 目录的内部 ID 前缀、位置表和依赖桶，记录直接与传递依赖。dependent_assets 中的 bundle_indices 索引到 bundles 数组。状态 matched、ambiguous、missing 分别表示唯一候选、同名冲突、缺失。路径开头 0 为主输入，后续数字按 --asset-cache 顺序编号。
 
-按名称和路径匹配候选，未校验游戏自定义内容哈希。不会自动下载远程资源。二进制 catalog.bin、私有加密或不兼容表结构会标明未解析。没有目录时该维度不参与评分。
+候选先按名称和路径定位，再按可用的 Bundle 大小、UnityFS CRC 和构建版本标识核对。Addressables 2.2.2 的 v2 二进制目录支持本地读取；其他不兼容布局会标记为未解析。没有目录时该维度不参与评分。逐项结果和实测矩阵见 [工程验收](UNITY_PROJECT.md#工程验收和兼容矩阵)。
 
 ## 4. Android ARM64 IL2CPP 逻辑
 

@@ -50,7 +50,7 @@ def static_workflow(args):
         raise ValueError('--package requires --device')
     if args.package and not re.fullmatch(r"[A-Za-z0-9_]+(?:[.][A-Za-z0-9_]+)*", args.package):
         raise ValueError("Invalid Android package name")
-    if (args.asset_cache or args.hotfix or args.scripts or args.script_map) and not args.unity_project:
+    if (args.asset_cache or args.hotfix or args.scripts or args.script_map or args.check_editor or args.method_report) and not args.unity_project:
         raise ValueError('Unity integration options need --unity-project')
     if args.device_spec and (not args.apk or args.apk.suffix.lower() not in ('.aab', '.apks')):
         raise ValueError('--device-spec requires AAB or APKS')
@@ -133,6 +133,10 @@ def static_workflow(args):
                         command += [flag, path.resolve()]
             if args.asset_ripper:
                 command += ['--asset-ripper', args.asset_ripper.resolve()]
+            if args.check_editor:
+                command += ['--check-editor', args.check_editor]
+            if args.method_report:
+                command += ['--method-report', args.method_report.resolve()]
             code = stage('unity-project', command)
             report = output / 'unity/rebuild.json'
             if report.is_file():
@@ -209,6 +213,12 @@ def static_workflow(args):
             status['stages'][-1]['report'] = str(output / 'reconstruction/report.json')
             if code:
                 return code
+            if args.unity_project:
+                from static import scene_index
+                folder = output / 'unity'
+                links = json.loads((folder / 'bindings.json').read_text('utf8'))
+                data = scene_index.inspect(folder / 'export/ExportedProject', links, output / 'reconstruction/report.json')
+                scene_index.publish(folder, data)
         status['completed'] = True
         return 0
     finally:
@@ -317,6 +327,8 @@ def main(argv=None):
     static.add_argument('--script-map', type=Path)
     static.add_argument('--device-spec', type=Path, help='bundletool device selection for AAB/APKS')
     static.add_argument('--unity-project', action='store_true', help='Export a Unity project after APK audit')
+    static.add_argument('--check-editor', nargs='?', const='auto', metavar='UNITY', help='Check trusted export in matching editor')
+    static.add_argument('--method-report', type=Path, help='Same-build reconstruction/report.json')
     static.add_argument('--asset-ripper', type=Path, help='Custom AssetRipper GUI executable')
     static.add_argument('--unity-timeout', type=int, default=900, help='Unity export timeout in seconds')
     static.add_argument('--advanced',action='store_true',help='Also analyze object and state-machine methods')

@@ -89,6 +89,7 @@ def report(case, args):
             dict(
                 id=mid,
                 name=m["name"],
+                assembly=m["assembly"],
                 stage=stage,
                 reason=reason,
                 matched=vr.get("matched"),

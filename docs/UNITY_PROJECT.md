@@ -49,4 +49,26 @@ python tests\unity\roundtrip.py --unity "C:\Program Files\Unity 2021.3.45f2\Edit
 
 ## 进阶分析
 
+### 工程验收和兼容矩阵
+
+```powershell
+python tool.py unity-project --input C:\samples\game.apk --out out\checked --check-editor
+python tool.py unity-project --repair --input C:\samples\ExportedProject --out out\inspected --check-editor "C:\Program Files\Unity 2021.3.45f2\Editor\Unity.exe" --method-report C:\samples\case\reconstruction\report.json
+```
+
+仅对可信工程启用编辑器验收。编辑器会在临时副本中编译脚本、打开场景并检查全部对象（含未启用对象）的缺失组件。HTML 和 editor-check.json 记录实际版本、首个编译错误、逐场景结果及日志。导出本身和编辑器验收各有状态；显式请求的检查失败或缺少匹配版本时 CLI 返回非零，导出物保留。
+
+scene-index.html 可按场景、对象路径和 Prefab 实例查组件及序列化事件。scene-index.json 同时保存 fileID、GUID、候选方法 ID 和跳过的二进制资源。方法报告由使用者选择同一构建的文件；同时使用 static 的 --unity-project 和 --reconstruct 时会在方法报告完成后更新索引。程序集、类型和方法的身份存在歧义时保留候选。
+
+Addressables 支持紧凑 JSON 目录和 Addressables 2.2.2 的版本 2 二进制目录。addressables.json 列出候选包、预期版本、逐候选对照及受影响资源。UnityFS CRC 按解压后的数据块计算。构建哈希与可识别的缓存版本目录或文件名核对，checks 中的 null 表示该项没有证据。缺少 CRC 时仅能核对已有的版本与大小信息。其他二进制目录布局记为未解析。
+
+同一自建 Android 场景、Prefab、网格、材质与文本的本机结果如下。
+
+| Unity | Android Bundle 构建 | AssetRipper 2.0.0 导出 | 导出工程读回 | 已有可信工程的编辑器验收 |
+|---|---|---|---|---|
+| 2021.3.45f2 | 通过 | 通过 | 通过 | 通过，打开导出场景 |
+| 6000.5.3f1 | 通过 | 检出 Bundle，导出为空 | 未执行 | 通过，打开源样例场景 |
+
+使用 `python tests/unity/roundtrip.py --unity <Unity.exe> --version <精确版本> --out <新目录>` 复测。matrix.json 分别记录构建、导出和字段读回。该用例覆盖 Android 资源，不测 IL2CPP 方法行为。
+
 参见 [Android 扩展与验收](ANDROID_EXTENSIONS.md)，了解工具摘要、设备规格、资源核对、脚本绑定、热更整合、ARM64 逻辑及工程评分。

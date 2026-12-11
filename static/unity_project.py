@@ -17,10 +17,10 @@ import urllib.request
 import zipfile
 
 if __package__:
-    from . import addressables, unity_links, unity_report, trusted
+    from . import addressables, editor_check, scene_index, unity_links, unity_report, trusted
     from .collect import digest, discover, safe_extract
 else:
-    import addressables, unity_links, unity_report, trusted
+    import addressables, editor_check, scene_index, unity_links, unity_report, trusted
     from collect import digest, discover, safe_extract
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -203,7 +203,7 @@ def inspect_project(project):
 
 
 def rebuild(inputs, output, exe, timeout, *, device_spec=None, caches=(), hotfix=(), scripts=None,
-            mapping=None, repair=False):
+            mapping=None, repair=False, editor=None, method_report=None):
     if not inputs or timeout <= 0:
         raise ValueError("Supply an input and a positive timeout")
     inputs = [p.expanduser().resolve(strict=True) for p in inputs]
@@ -267,6 +267,13 @@ def rebuild(inputs, output, exe, timeout, *, device_spec=None, caches=(), hotfix
                 errors = sum(1 for line in f if re.search(r"(?i)(?:\berror\b|\bexception:|failed to (?:read|load|export))", line))
         if errors:
             report["warnings"].append(f"Review {errors} possible error lines in engine.log")
+        scene_index.publish(output, scene_index.inspect(project, links, method_report))
+        inspection = editor_check.inspect(project, output, info["unity_version"], editor, timeout)
+        report["editor_check"] = inspection
+        report["editor_validated"] = inspection["status"] == "passed"
+        (output / "editor-check.json").write_text(json.dumps(inspection, ensure_ascii=False, indent=2), "utf8")
+        if inspection["status"] in ("failed", "unverified"):
+            report["warnings"].append("Editor inspection: " + inspection.get("reason", inspection["status"]))
         unity_report.publish(project, output, report, links, catalog)
         print("Integrity:", report["score"]["static_integrity"], "Evaluated weight:", report["score"]["evaluated_weight"])
         report["status"] = "exported_with_warnings" if report["warnings"] else "exported"
@@ -274,7 +281,8 @@ def rebuild(inputs, output, exe, timeout, *, device_spec=None, caches=(), hotfix
         print("Version:", info["unity_version"], "Assets:", info["files"], "Scenes:", len(info["scenes"]))
         for warning in report["warnings"]:
             print("[warning]", warning)
-        print("Review scripts and plugins before opening in Unity. Editor import not tested by this command.")
+        print("Editor inspection:", inspection["status"])
+        return inspection["status"]
     except Exception as exc:
         report["error"] = str(exc)
         raise
@@ -290,6 +298,8 @@ def main(argv=None):
     parser.add_argument("--scripts", type=Path, help="Trusted C# source folder")
     parser.add_argument("--script-map", type=Path, help="JSON object key or old GUID to qualified type name")
     parser.add_argument("--repair", action="store_true", help="Copy and reconcile a Unity project instead of exporting")
+    parser.add_argument("--check-editor", nargs="?", const="auto", metavar="UNITY", help="Import a trusted disposable copy in a matching editor")
+    parser.add_argument("--method-report", type=Path, help="Same-build reconstruction/report.json for scene events")
     parser.add_argument("--input", type=Path, action="append", default=[],
                         help="AAB, APK, split APK, APKS/XAPK, OBB, bundle, extracted directory or collect result. Repeat for splits.")
     parser.add_argument("--out", type=Path, help="New or empty output directory")
@@ -305,9 +315,11 @@ def main(argv=None):
             install()
             print("Cached:", DEFAULT)
         if args.input:
-            rebuild(args.input, args.out, args.asset_ripper, args.timeout, device_spec=args.device_spec,
+            status = rebuild(args.input, args.out, args.asset_ripper, args.timeout, device_spec=args.device_spec,
                     caches=args.asset_cache, hotfix=args.hotfix, scripts=args.scripts, mapping=args.script_map,
-                    repair=args.repair)
+                    repair=args.repair, editor=args.check_editor, method_report=args.method_report)
+            if status in ("failed", "unverified"):
+                return 2
         return 0
     except (ValueError, OSError, RuntimeError, zipfile.BadZipFile, http.client.HTTPException, subprocess.SubprocessError) as exc:
         print("[error]", exc, file=sys.stderr)

@@ -100,8 +100,10 @@ def reconcile(project, output, hotfix=(), scripts=None, mapping=None):
                     duplicate_guids.add(g)
                 guids.add(g)
     index = defaultdict(set)
+    report["component_types"] = []
 
     def add(assembly, name, g, file_id, rel):
+        report["component_types"].append(dict(assembly=assembly, type=name, guid=g, file_id=file_id, path=rel))
         for key in (assembly + "::" + name, name, rel):
             index[key].add((g, file_id, rel))
 
